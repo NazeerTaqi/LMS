@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backup & Restore - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div id="app-container">
+        <div id="main-content" class="main-content">
+            <div class="container-fluid p-4">
+                <div class="page-header">
+                    <h1><i class="bi bi-archive"></i> Backup, Restore & Archival</h1>
+                    <p>Manage data backup, restore, and archival workflows</p>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Backup Section -->
+                    <div class="col-md-6">
+                        <div class="glass-card">
+                            <h4 class="mb-3"><i class="bi bi-download"></i> Generate Backup</h4>
+                            <p class="text-muted mb-3">Create a backup of all system data for safekeeping.</p>
+                            <div class="mb-3">
+                                <label class="form-label">Backup Type</label>
+                                <select class="form-select" id="backupType">
+                                    <option value="full">Full Backup</option>
+                                    <option value="incremental">Incremental Backup</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Include Archived Records</label>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="includeArchived" checked>
+                                    <label class="form-check-label" for="includeArchived">
+                                        Include archived records in backup
+                                    </label>
+                                </div>
+                            </div>
+                            <button class="btn btn-primary w-100" onclick="generateBackup()">
+                                <i class="bi bi-download"></i> Generate Backup
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Restore Section -->
+                    <div class="col-md-6">
+                        <div class="glass-card">
+                            <h4 class="mb-3"><i class="bi bi-upload"></i> Restore Data</h4>
+                            <p class="text-muted mb-3">Restore system data from a backup file.</p>
+                            <div class="mb-3">
+                                <label class="form-label">Select Backup File</label>
+                                <input type="file" class="form-control" id="restoreFile" accept=".json,.backup">
+                            </div>
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle"></i> 
+                                <strong>Warning:</strong> Restoring data will overwrite existing records. Proceed with caution.
+                            </div>
+                            <button class="btn btn-warning w-100" onclick="restoreData()">
+                                <i class="bi bi-upload"></i> Restore Data
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Archival Section -->
+                    <div class="col-md-12">
+                        <div class="glass-card">
+                            <h4 class="mb-3"><i class="bi bi-archive"></i> Archival Management</h4>
+                            <p class="text-muted mb-3">View and manage archived records.</p>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">Archive Records Older Than</label>
+                                    <select class="form-select" id="archiveAge">
+                                        <option value="1">1 Year</option>
+                                        <option value="2">2 Years</option>
+                                        <option value="3">3 Years</option>
+                                        <option value="5">5 Years</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Record Type</label>
+                                    <select class="form-select" id="archiveType">
+                                        <option value="all">All Records</option>
+                                        <option value="trainings">Trainings</option>
+                                        <option value="assessments">Assessments</option>
+                                        <option value="certificates">Certificates</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button class="btn btn-secondary w-100" onclick="archiveRecords()">
+                                        <i class="bi bi-archive"></i> Archive Records
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-container">
+                                <h5 class="mb-3">Archived Records</h5>
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Record Type</th>
+                                            <th>Record ID</th>
+                                            <th>Archived Date</th>
+                                            <th>Archived By</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="archivedTableBody">
+                                        <!-- Archived records will be loaded here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script>
+        function generateBackup() {
+            const backupType = document.getElementById('backupType').value;
+            const includeArchived = document.getElementById('includeArchived').checked;
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+
+            // Collect all data
+            const backup = {
+                version: '1.0',
+                backupType: backupType,
+                timestamp: new Date().toISOString(),
+                createdBy: currentUser.id,
+                data: {
+                    users: Storage.getUsers(),
+                    courses: Storage.get('lms_courses') || [],
+                    trainings: Storage.get('lms_trainings') || [],
+                    assessments: Storage.get('lms_assessments') || [],
+                    questionBank: Storage.get('lms_questionBank') || [],
+                    certificates: Storage.get('lms_certificates') || [],
+                    jobDescriptions: Storage.get('lms_jobDescriptions') || [],
+                    inductions: Storage.get('lms_inductions') || [],
+                    trainerQualifications: Storage.get('lms_trainerQualifications') || [],
+                    employeeQualifications: Storage.get('lms_employeeQualifications') || [],
+                    masterData: Storage.getMasterData(),
+                    auditTrail: includeArchived ? AuditTrail.getLogs() : []
+                }
+            };
+
+            // Convert to JSON and download
+            const json = JSON.stringify(backup, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lms_backup_${DateUtils.format(new Date(), 'YYYY-MM-DD_HH-mm-ss')}.json`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            AuditTrail.log('Backup Generated', {
+                module: 'Backup & Restore',
+                reason: `Generated ${backupType} backup`
+            });
+
+            showToast('Backup generated successfully', 'success');
+        }
+
+        async function restoreData() {
+            const fileInput = document.getElementById('restoreFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showToast('Please select a backup file', 'warning');
+                return;
+            }
+
+            const confirmed = await confirmAction(
+                'Are you sure you want to restore data? This will overwrite existing records.',
+                'Confirm Restore'
+            );
+            
+            if (!confirmed) return;
+
+            try {
+                await ESignature.requestSignature('Restore Data', 'Data restoration operation');
+            } catch (e) {
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const backup = JSON.parse(e.target.result);
+                    
+                    if (backup.data) {
+                        // Restore all data
+                        if (backup.data.users) Storage.set('lms_users', backup.data.users);
+                        if (backup.data.courses) Storage.set('lms_courses', backup.data.courses);
+                        if (backup.data.trainings) Storage.set('lms_trainings', backup.data.trainings);
+                        if (backup.data.assessments) Storage.set('lms_assessments', backup.data.assessments);
+                        if (backup.data.questionBank) Storage.set('lms_questionBank', backup.data.questionBank);
+                        if (backup.data.certificates) Storage.set('lms_certificates', backup.data.certificates);
+                        if (backup.data.jobDescriptions) Storage.set('lms_jobDescriptions', backup.data.jobDescriptions);
+                        if (backup.data.inductions) Storage.set('lms_inductions', backup.data.inductions);
+                        if (backup.data.trainerQualifications) Storage.set('lms_trainerQualifications', backup.data.trainerQualifications);
+                        if (backup.data.employeeQualifications) Storage.set('lms_employeeQualifications', backup.data.employeeQualifications);
+                        if (backup.data.masterData) Storage.saveMasterData(backup.data.masterData);
+                        if (backup.data.auditTrail) Storage.set('lms_auditTrail', backup.data.auditTrail);
+                    }
+
+                    AuditTrail.log('Data Restored', {
+                        module: 'Backup & Restore',
+                        reason: `Restored data from backup: ${backup.timestamp || 'Unknown'}`
+                    });
+
+                    showToast('Data restored successfully', 'success');
+                    fileInput.value = '';
+                } catch (error) {
+                    showToast('Invalid backup file format', 'danger');
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        function archiveRecords() {
+            const age = parseInt(document.getElementById('archiveAge').value);
+            const type = document.getElementById('archiveType').value;
+            const cutoffDate = DateUtils.addYears(new Date(), -age);
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+
+            let archived = 0;
+
+            if (type === 'all' || type === 'trainings') {
+                const trainings = Storage.get('lms_trainings') || [];
+                trainings.forEach(t => {
+                    if (new Date(t.createdAt) < cutoffDate && t.status === 'Completed') {
+                        t.archived = true;
+                        t.archivedAt = new Date().toISOString();
+                        t.archivedBy = currentUser.id;
+                        archived++;
+                    }
+                });
+                Storage.set('lms_trainings', trainings);
+            }
+
+            if (type === 'all' || type === 'assessments') {
+                const assessments = Storage.get('lms_assessments') || [];
+                assessments.forEach(a => {
+                    if (a.completed && new Date(a.completedAt) < cutoffDate) {
+                        a.archived = true;
+                        a.archivedAt = new Date().toISOString();
+                        a.archivedBy = currentUser.id;
+                        archived++;
+                    }
+                });
+                Storage.set('lms_assessments', assessments);
+            }
+
+            AuditTrail.log('Records Archived', {
+                module: 'Backup & Restore',
+                reason: `Archived ${archived} records older than ${age} years`
+            });
+
+            showToast(`Archived ${archived} records`, 'success');
+            loadArchivedRecords();
+        }
+
+        function loadArchivedRecords() {
+            const tbody = document.getElementById('archivedTableBody');
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const users = Storage.getUsers();
+            
+            let archived = [];
+
+            // Collect archived records from all sources
+            const trainings = Storage.get('lms_trainings') || [];
+            trainings.filter(t => t.archived).forEach(t => {
+                archived.push({
+                    type: 'Training',
+                    id: t.id,
+                    archivedDate: t.archivedAt,
+                    archivedBy: t.archivedBy
+                });
+            });
+
+            const assessments = Storage.get('lms_assessments') || [];
+            assessments.filter(a => a.archived).forEach(a => {
+                archived.push({
+                    type: 'Assessment',
+                    id: a.id,
+                    archivedDate: a.archivedAt,
+                    archivedBy: a.archivedBy
+                });
+            });
+
+            if (archived.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">No archived records found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = archived.map(record => {
+                const archiver = users.find(u => u.id === record.archivedBy);
+                return `
+                    <tr>
+                        <td>${record.type}</td>
+                        <td>${record.id}</td>
+                        <td>${DateUtils.format(record.archivedDate, 'YYYY-MM-DD')}</td>
+                        <td>${archiver ? archiver.name : 'System'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewArchivedRecord('${record.type}', '${record.id}')">
+                                <i class="bi bi-eye"></i> View
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function viewArchivedRecord(type, id) {
+            showToast(`Viewing archived ${type} record: ${id}`, 'info');
+        }
+
+        document.addEventListener('DOMContentLoaded', loadArchivedRecords);
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Dashboard - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div id="app-container">
+        <div id="main-content" class="main-content">
+            <div class="container-fluid p-4">
+                <div class="page-header">
+                    <h1><i class="bi bi-graph-up"></i> Reports & Dashboard</h1>
+                    <p>Generate reports and view training analytics</p>
+                </div>
+
+                <ul class="nav nav-tabs mb-4" id="reportTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="overdue-tab" data-bs-toggle="tab" data-bs-target="#overdue" type="button">
+                            Overdue Trainings
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="status-tab" data-bs-toggle="tab" data-bs-target="#status" type="button">
+                            Training Status
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="scores-tab" data-bs-toggle="tab" data-bs-target="#scores" type="button">
+                            Assessment Scores
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="reportTabContent">
+                    <!-- Overdue Trainings -->
+                    <div class="tab-pane fade show active" id="overdue" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3>Overdue Trainings</h3>
+                            <button class="btn btn-primary" onclick="printReport('overdue')">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Course</th>
+                                        <th>Due Date</th>
+                                        <th>Days Overdue</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="overdueTableBody">
+                                    <!-- Overdue trainings will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Training Status -->
+                    <div class="tab-pane fade" id="status" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3>Training Status Report</h3>
+                            <button class="btn btn-primary" onclick="printReport('status')">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <div class="chart-container">
+                                    <canvas id="trainingStatusChart"></canvas>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="chart-container">
+                                    <canvas id="trainingByDepartmentChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Course</th>
+                                        <th>Status</th>
+                                        <th>Start Date</th>
+                                        <th>Due Date</th>
+                                        <th>Completed Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="statusTableBody">
+                                    <!-- Training status will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Assessment Scores -->
+                    <div class="tab-pane fade" id="scores" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3>Assessment Score Trends</h3>
+                            <button class="btn btn-primary" onclick="printReport('scores')">
+                                <i class="bi bi-printer"></i> Print
+                            </button>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-md-12">
+                                <div class="chart-container">
+                                    <canvas id="scoreTrendChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Assessment</th>
+                                        <th>Score</th>
+                                        <th>Percentage</th>
+                                        <th>Result</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="scoresTableBody">
+                                    <!-- Assessment scores will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script>
+        function loadOverdueTrainings() {
+            const trainings = Storage.get('lms_trainings') || [];
+            const courses = Storage.get('lms_courses') || [];
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('overdueTableBody');
+            
+            const overdue = trainings.filter(t => {
+                if (!t.dueDate) return false;
+                return new Date(t.dueDate) < new Date() && t.status !== 'Completed';
+            });
+
+            if (overdue.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center">No overdue trainings</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = overdue.map(training => {
+                const course = courses.find(c => c.id === training.courseId);
+                const assignedTo = Array.isArray(training.assignedTo) ? training.assignedTo[0] : training.assignedTo;
+                const user = users.find(u => u.id === assignedTo);
+                const daysOverdue = Math.ceil((new Date() - new Date(training.dueDate)) / (1000 * 60 * 60 * 24));
+                
+                return `
+                    <tr>
+                        <td>${user ? user.name : 'N/A'}</td>
+                        <td>${course ? course.title : 'N/A'}</td>
+                        <td>${DateUtils.format(training.dueDate, 'YYYY-MM-DD')}</td>
+                        <td><span class="badge bg-danger">${daysOverdue} days</span></td>
+                        <td><span class="badge bg-warning">${training.status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function loadTrainingStatus() {
+            const trainings = Storage.get('lms_trainings') || [];
+            const courses = Storage.get('lms_courses') || [];
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('statusTableBody');
+            
+            tbody.innerHTML = trainings.map(training => {
+                const course = courses.find(c => c.id === training.courseId);
+                const assignedTo = Array.isArray(training.assignedTo) ? training.assignedTo[0] : training.assignedTo;
+                const user = users.find(u => u.id === assignedTo);
+                const statusBadge = training.status === 'Completed' ? 'success' : 
+                    training.status === 'In Progress' ? 'info' : 'warning';
+                
+                return `
+                    <tr>
+                        <td>${user ? user.name : 'N/A'}</td>
+                        <td>${course ? course.title : 'N/A'}</td>
+                        <td><span class="badge bg-${statusBadge}">${training.status}</span></td>
+                        <td>${DateUtils.format(training.startDate, 'YYYY-MM-DD')}</td>
+                        <td>${DateUtils.format(training.dueDate, 'YYYY-MM-DD')}</td>
+                        <td>${training.completedAt ? DateUtils.format(training.completedAt, 'YYYY-MM-DD') : 'N/A'}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Load charts
+            loadTrainingStatusChart(trainings);
+            loadTrainingByDepartmentChart(trainings, users);
+        }
+
+        function loadTrainingStatusChart(trainings) {
+            const ctx = document.getElementById('trainingStatusChart').getContext('2d');
+            
+            const statusCounts = {
+                'Pending': trainings.filter(t => t.status === 'Pending').length,
+                'In Progress': trainings.filter(t => t.status === 'In Progress').length,
+                'Completed': trainings.filter(t => t.status === 'Completed').length
+            };
+
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(statusCounts),
+                    datasets: [{
+                        data: Object.values(statusCounts),
+                        backgroundColor: ['#ffc107', '#0dcaf0', '#198754']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+        }
+
+        function loadTrainingByDepartmentChart(trainings, users) {
+            const ctx = document.getElementById('trainingByDepartmentChart').getContext('2d');
+            const deptCounts = {};
+            
+            trainings.forEach(t => {
+                const assignedTo = Array.isArray(t.assignedTo) ? t.assignedTo[0] : t.assignedTo;
+                const user = users.find(u => u.id === assignedTo);
+                if (user && user.department) {
+                    deptCounts[user.department] = (deptCounts[user.department] || 0) + 1;
+                }
+            });
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(deptCounts),
+                    datasets: [{
+                        label: 'Trainings',
+                        data: Object.values(deptCounts),
+                        backgroundColor: '#0d6efd'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true
+                }
+            });
+        }
+
+        function loadAssessmentScores() {
+            const assessments = Storage.get('lms_assessments') || [];
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('scoresTableBody');
+            
+            const completed = assessments.filter(a => a.completed);
+            
+            if (completed.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No assessment results found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = completed.map(assessment => {
+                const user = users.find(u => u.id === assessment.assignedTo);
+                return `
+                    <tr>
+                        <td>${user ? user.name : 'N/A'}</td>
+                        <td>${assessment.name}</td>
+                        <td>${assessment.score || 0}</td>
+                        <td>${assessment.percentage || 0}%</td>
+                        <td><span class="badge bg-${assessment.passFail === 'Pass' ? 'success' : 'danger'}">${assessment.passFail}</span></td>
+                        <td>${DateUtils.format(assessment.completedAt, 'YYYY-MM-DD')}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Load score trend chart
+            loadScoreTrendChart(completed);
+        }
+
+        function loadScoreTrendChart(assessments) {
+            const ctx = document.getElementById('scoreTrendChart').getContext('2d');
+            
+            const sorted = assessments
+                .sort((a, b) => new Date(a.completedAt) - new Date(b.completedAt))
+                .slice(-10); // Last 10 assessments
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sorted.map((a, i) => `Assessment ${i + 1}`),
+                    datasets: [{
+                        label: 'Score (%)',
+                        data: sorted.map(a => a.percentage || 0),
+                        borderColor: '#0d6efd',
+                        backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }
+
+        function printReport(type) {
+            window.print();
+        }
+
+        // Load data when tabs are shown
+        document.getElementById('overdue-tab').addEventListener('shown.bs.tab', loadOverdueTrainings);
+        document.getElementById('status-tab').addEventListener('shown.bs.tab', loadTrainingStatus);
+        document.getElementById('scores-tab').addEventListener('shown.bs.tab', loadAssessmentScores);
+
+        document.addEventListener('DOMContentLoaded', loadOverdueTrainings);
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Trail - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div id="app-container">
+        <div id="main-content" class="main-content">
+            <div class="container-fluid p-4">
+                <div class="page-header">
+                    <h1><i class="bi bi-journal-text"></i> Audit Trail</h1>
+                    <p>Comprehensive audit log of all system activities (21 CFR Part 11 Compliant)</p>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    <strong>Note:</strong> Audit trail records are non-editable and non-deletable as per regulatory compliance requirements.
+                </div>
+
+                <!-- Filters -->
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Module</label>
+                        <select class="form-select" id="moduleFilter" onchange="filterAuditTrail()">
+                            <option value="">All Modules</option>
+                            <option value="Admin">Admin</option>
+                            <option value="Induction">Induction</option>
+                            <option value="Job Description">Job Description</option>
+                            <option value="Course Management">Course Management</option>
+                            <option value="Question Bank">Question Bank</option>
+                            <option value="Assessment">Assessment</option>
+                            <option value="Training Management">Training Management</option>
+                            <option value="Qualification">Qualification</option>
+                            <option value="Authentication">Authentication</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">User</label>
+                        <select class="form-select" id="userFilter" onchange="filterAuditTrail()">
+                            <option value="">All Users</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Start Date</label>
+                        <input type="date" class="form-control" id="startDateFilter" onchange="filterAuditTrail()">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">End Date</label>
+                        <input type="date" class="form-control" id="endDateFilter" onchange="filterAuditTrail()">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3>Audit Logs</h3>
+                    <button class="btn btn-primary" onclick="exportAuditTrail()">
+                        <i class="bi bi-download"></i> Export
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Action</th>
+                                <th>Module</th>
+                                <th>Record ID</th>
+                                <th>Reason</th>
+                                <th>Details</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTrailTableBody">
+                            <!-- Audit logs will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script>
+        function loadAuditTrail() {
+            const logs = AuditTrail.getLogs();
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('auditTrailTableBody');
+            
+            if (logs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center">No audit logs found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td>${DateUtils.format(log.timestamp, 'YYYY-MM-DD HH:mm:ss')}</td>
+                    <td>${log.userName || 'System'}</td>
+                    <td><span class="badge bg-secondary">${log.userRole || 'System'}</span></td>
+                    <td><strong>${log.action}</strong></td>
+                    <td><span class="badge bg-info">${log.module}</span></td>
+                    <td>${log.recordId || 'N/A'}</td>
+                    <td>${log.reason || 'N/A'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="viewDetails('${log.id}')">
+                            <i class="bi bi-eye"></i> View
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Load user filter
+            const uniqueUsers = [...new Set(logs.map(l => l.userId))];
+            const userFilter = document.getElementById('userFilter');
+            userFilter.innerHTML = '<option value="">All Users</option>' +
+                uniqueUsers.map(uid => {
+                    const user = users.find(u => u.id === uid);
+                    return user ? `<option value="${uid}">${user.name}</option>` : '';
+                }).filter(Boolean).join('');
+        }
+
+        function filterAuditTrail() {
+            const moduleFilter = document.getElementById('moduleFilter').value;
+            const userFilter = document.getElementById('userFilter').value;
+            const startDate = document.getElementById('startDateFilter').value;
+            const endDate = document.getElementById('endDateFilter').value;
+
+            const filters = {};
+            if (moduleFilter) filters.module = moduleFilter;
+            if (userFilter) filters.userId = userFilter;
+            if (startDate) filters.startDate = startDate;
+            if (endDate) filters.endDate = endDate;
+
+            const logs = AuditTrail.getLogs(filters);
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('auditTrailTableBody');
+            
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td>${DateUtils.format(log.timestamp, 'YYYY-MM-DD HH:mm:ss')}</td>
+                    <td>${log.userName || 'System'}</td>
+                    <td><span class="badge bg-secondary">${log.userRole || 'System'}</span></td>
+                    <td><strong>${log.action}</strong></td>
+                    <td><span class="badge bg-info">${log.module}</span></td>
+                    <td>${log.recordId || 'N/A'}</td>
+                    <td>${log.reason || 'N/A'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="viewDetails('${log.id}')">
+                            <i class="bi bi-eye"></i> View
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function viewDetails(logId) {
+            const logs = AuditTrail.getLogs();
+            const log = logs.find(l => l.id === logId);
+            
+            if (!log) {
+                showToast('Log entry not found', 'danger');
+                return;
+            }
+
+            let detailsHTML = `
+                <h5>Audit Trail Details</h5>
+                <table class="table table-bordered">
+                    <tr><th>Timestamp</th><td>${DateUtils.format(log.timestamp, 'YYYY-MM-DD HH:mm:ss')}</td></tr>
+                    <tr><th>User</th><td>${log.userName || 'System'}</td></tr>
+                    <tr><th>Role</th><td>${log.userRole || 'System'}</td></tr>
+                    <tr><th>Action</th><td>${log.action}</td></tr>
+                    <tr><th>Module</th><td>${log.module}</td></tr>
+                    <tr><th>Record ID</th><td>${log.recordId || 'N/A'}</td></tr>
+                    <tr><th>Reason</th><td>${log.reason || 'N/A'}</td></tr>
+                    ${log.originalValue ? `<tr><th>Original Value</th><td><pre>${JSON.stringify(JSON.parse(log.originalValue), null, 2)}</pre></td></tr>` : ''}
+                    ${log.newValue ? `<tr><th>New Value</th><td><pre>${JSON.stringify(JSON.parse(log.newValue), null, 2)}</pre></td></tr>` : ''}
+                    <tr><th>IP Address</th><td>${log.ipAddress || 'N/A'}</td></tr>
+                    <tr><th>User Agent</th><td>${log.userAgent || 'N/A'}</td></tr>
+                </table>
+            `;
+
+            alert(detailsHTML.replace(/<[^>]*>/g, '\n'));
+        }
+
+        function exportAuditTrail() {
+            const logs = AuditTrail.getLogs();
+            const csv = [
+                ['Timestamp', 'User', 'Role', 'Action', 'Module', 'Record ID', 'Reason', 'IP Address'].join(','),
+                ...logs.map(log => [
+                    DateUtils.format(log.timestamp, 'YYYY-MM-DD HH:mm:ss'),
+                    log.userName || 'System',
+                    log.userRole || 'System',
+                    log.action,
+                    log.module,
+                    log.recordId || '',
+                    log.reason || '',
+                    log.ipAddress || ''
+                ].join(','))
+            ].join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `audit_trail_${DateUtils.format(new Date(), 'YYYY-MM-DD')}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+
+            showToast('Audit trail exported successfully', 'success');
+        }
+
+        document.addEventListener('DOMContentLoaded', loadAuditTrail);
+    </script>
+</body>
+</html>
+

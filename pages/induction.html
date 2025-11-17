@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Induction Program - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div id="app-container">
+        <div id="main-content" class="main-content">
+            <div class="container-fluid p-4">
+                <div class="page-header">
+                    <h1><i class="bi bi-file-earmark-person"></i> Induction Program</h1>
+                    <p>Manage induction materials and track employee acknowledgements</p>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3>Induction Materials</h3>
+                    <button class="btn btn-primary" onclick="showUploadModal()">
+                        <i class="bi bi-upload"></i> Upload Material
+                    </button>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-md-12">
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Type</th>
+                                        <th>File Name</th>
+                                        <th>Uploaded By</th>
+                                        <th>Upload Date</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inductionMaterialsTable">
+                                    <!-- Materials will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="mb-3">Induction Assignments</h3>
+                <div class="row g-4">
+                    <div class="col-md-12">
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Material</th>
+                                        <th>Assigned Date</th>
+                                        <th>Status</th>
+                                        <th>Trainee Acknowledgement</th>
+                                        <th>Trainer Acknowledgement</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inductionAssignmentsTable">
+                                    <!-- Assignments will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Material Modal -->
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Upload Induction Material</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="uploadForm">
+                        <div class="mb-3">
+                            <label class="form-label">Title <span class="required">*</span></label>
+                            <input type="text" class="form-control" id="materialTitle" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" id="materialDescription" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">File <span class="required">*</span></label>
+                            <input type="file" class="form-control" id="materialFile" accept=".pdf,.ppt,.pptx,.mp4,.avi,.mov" required>
+                            <div class="form-text">Supported formats: PDF, PPT, PPTX, MP4, AVI, MOV</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="uploadMaterial()">Upload</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign Induction Modal -->
+    <div class="modal fade" id="assignModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Assign Induction</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="assignForm">
+                        <div class="mb-3">
+                            <label class="form-label">Select Material <span class="required">*</span></label>
+                            <select class="form-select" id="assignMaterialId" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Select Employee(s) <span class="required">*</span></label>
+                            <select class="form-select" id="assignEmployeeId" multiple required></select>
+                            <div class="form-text">Hold Ctrl/Cmd to select multiple employees</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="assignInduction()">Assign</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Viewer Modal -->
+    <div class="modal fade" id="viewerModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="viewerTitle">Document Viewer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="documentViewer">
+                        <!-- Document will be displayed here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script>
+        function loadInductionMaterials() {
+            const materials = Storage.get('lms_inductions') || [];
+            const tbody = document.getElementById('inductionMaterialsTable');
+            
+            if (materials.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No materials uploaded</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = materials.map(material => `
+                <tr>
+                    <td>${material.title}</td>
+                    <td><span class="badge bg-info">${material.fileType || 'PDF'}</span></td>
+                    <td>${material.fileName}</td>
+                    <td>${material.uploadedBy || 'N/A'}</td>
+                    <td>${DateUtils.format(material.uploadedAt, 'YYYY-MM-DD')}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="viewMaterial('${material.id}')">
+                            <i class="bi bi-eye"></i> View
+                        </button>
+                        <button class="btn btn-sm btn-success" onclick="showAssignModal('${material.id}')">
+                            <i class="bi bi-person-plus"></i> Assign
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function loadInductionAssignments() {
+            const assignments = Storage.get('lms_inductionAssignments') || [];
+            const tbody = document.getElementById('inductionAssignmentsTable');
+            const users = Storage.getUsers();
+            const materials = Storage.get('lms_inductions') || [];
+            
+            if (assignments.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No assignments found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = assignments.map(assignment => {
+                const user = users.find(u => u.id === assignment.employeeId);
+                const material = materials.find(m => m.id === assignment.materialId);
+                return `
+                    <tr>
+                        <td>${user ? user.name : 'N/A'}</td>
+                        <td>${material ? material.title : 'N/A'}</td>
+                        <td>${DateUtils.format(assignment.assignedDate, 'YYYY-MM-DD')}</td>
+                        <td><span class="badge bg-${assignment.status === 'Completed' ? 'success' : 'warning'}">${assignment.status}</span></td>
+                        <td>
+                            ${assignment.traineeAcknowledged ? 
+                                `<span class="badge bg-success"><i class="bi bi-check-circle"></i> Acknowledged</span>` :
+                                `<span class="badge bg-secondary">Pending</span>`
+                            }
+                        </td>
+                        <td>
+                            ${assignment.trainerAcknowledged ? 
+                                `<span class="badge bg-success"><i class="bi bi-check-circle"></i> Acknowledged</span>` :
+                                `<span class="badge bg-secondary">Pending</span>`
+                            }
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-primary" onclick="acknowledgeInduction('${assignment.id}')">
+                                <i class="bi bi-check"></i> Acknowledge
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function showUploadModal() {
+            const modal = new bootstrap.Modal(document.getElementById('uploadModal'));
+            document.getElementById('uploadForm').reset();
+            modal.show();
+        }
+
+        function uploadMaterial() {
+            const title = document.getElementById('materialTitle').value;
+            const description = document.getElementById('materialDescription').value;
+            const fileInput = document.getElementById('materialFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                showToast('Please select a file', 'warning');
+                return;
+            }
+
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const fileType = file.type || file.name.split('.').pop().toUpperCase();
+            
+            // In a real system, file would be uploaded to server
+            // Here we store file metadata
+            const material = {
+                id: generateId('ind_'),
+                title: title,
+                description: description,
+                fileName: file.name,
+                fileType: fileType,
+                fileSize: file.size,
+                uploadedBy: currentUser.name,
+                uploadedById: currentUser.id,
+                uploadedAt: new Date().toISOString(),
+                fileData: null // In real system, this would be a file URL
+            };
+
+            const materials = Storage.get('lms_inductions') || [];
+            materials.push(material);
+            Storage.set('lms_inductions', materials);
+
+            AuditTrail.log('Induction Material Uploaded', {
+                module: 'Induction',
+                recordId: material.id,
+                reason: `Uploaded: ${title}`
+            });
+
+            showToast('Material uploaded successfully', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('uploadModal')).hide();
+            loadInductionMaterials();
+        }
+
+        function showAssignModal(materialId = null) {
+            const modal = new bootstrap.Modal(document.getElementById('assignModal'));
+            const materials = Storage.get('lms_inductions') || [];
+            const users = Storage.getUsers();
+            
+            document.getElementById('assignMaterialId').innerHTML = 
+                '<option value="">Select Material</option>' +
+                materials.map(m => `<option value="${m.id}" ${materialId === m.id ? 'selected' : ''}>${m.title}</option>`).join('');
+            
+            document.getElementById('assignEmployeeId').innerHTML = 
+                users.filter(u => u.status === 'Active').map(u => 
+                    `<option value="${u.id}">${u.name} (${u.employeeId})</option>`
+                ).join('');
+            
+            modal.show();
+        }
+
+        function assignInduction() {
+            const materialId = document.getElementById('assignMaterialId').value;
+            const employeeIds = Array.from(document.getElementById('assignEmployeeId').selectedOptions).map(o => o.value);
+            
+            if (!materialId || employeeIds.length === 0) {
+                showToast('Please select material and at least one employee', 'warning');
+                return;
+            }
+
+            const assignments = Storage.get('lms_inductionAssignments') || [];
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            
+            employeeIds.forEach(employeeId => {
+                const assignment = {
+                    id: generateId('assign_'),
+                    materialId: materialId,
+                    employeeId: employeeId,
+                    assignedDate: new Date().toISOString(),
+                    assignedBy: currentUser.id,
+                    status: 'Pending',
+                    traineeAcknowledged: false,
+                    trainerAcknowledged: false,
+                    traineeAcknowledgedAt: null,
+                    trainerAcknowledgedAt: null
+                };
+                assignments.push(assignment);
+            });
+
+            Storage.set('lms_inductionAssignments', assignments);
+
+            AuditTrail.log('Induction Assigned', {
+                module: 'Induction',
+                reason: `Assigned to ${employeeIds.length} employee(s)`
+            });
+
+            showToast(`Induction assigned to ${employeeIds.length} employee(s)`, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('assignModal')).hide();
+            loadInductionAssignments();
+        }
+
+        function viewMaterial(materialId) {
+            const materials = Storage.get('lms_inductions') || [];
+            const material = materials.find(m => m.id === materialId);
+            
+            if (!material) {
+                showToast('Material not found', 'danger');
+                return;
+            }
+
+            document.getElementById('viewerTitle').textContent = material.title;
+            const viewer = document.getElementById('documentViewer');
+            
+            // Simulate document viewer (in real system, would load actual file)
+            const fileExtension = material.fileName.split('.').pop().toLowerCase();
+            
+            if (fileExtension === 'pdf') {
+                viewer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> PDF Viewer would be displayed here.
+                        <p>File: ${material.fileName}</p>
+                        <p>In a real system, this would show the actual PDF document.</p>
+                    </div>
+                `;
+            } else if (['ppt', 'pptx'].includes(fileExtension)) {
+                viewer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> PowerPoint Viewer would be displayed here.
+                        <p>File: ${material.fileName}</p>
+                    </div>
+                `;
+            } else if (['mp4', 'avi', 'mov'].includes(fileExtension)) {
+                viewer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Video Player would be displayed here.
+                        <p>File: ${material.fileName}</p>
+                    </div>
+                `;
+            } else {
+                viewer.innerHTML = `
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Document Viewer
+                        <p>File: ${material.fileName}</p>
+                    </div>
+                `;
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('viewerModal'));
+            modal.show();
+        }
+
+        async function acknowledgeInduction(assignmentId) {
+            const confirmed = await confirmAction('Do you want to acknowledge this induction?', 'Acknowledge Induction');
+            if (!confirmed) return;
+
+            const assignments = Storage.get('lms_inductionAssignments') || [];
+            const assignment = assignments.find(a => a.id === assignmentId);
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            
+            if (assignment) {
+                if (assignment.employeeId === currentUser.id) {
+                    assignment.traineeAcknowledged = true;
+                    assignment.traineeAcknowledgedAt = new Date().toISOString();
+                } else if (currentUser.role === 'Trainer' || currentUser.role === 'Admin') {
+                    assignment.trainerAcknowledged = true;
+                    assignment.trainerAcknowledgedAt = new Date().toISOString();
+                }
+
+                if (assignment.traineeAcknowledged && assignment.trainerAcknowledged) {
+                    assignment.status = 'Completed';
+                }
+
+                Storage.set('lms_inductionAssignments', assignments);
+
+                AuditTrail.log('Induction Acknowledged', {
+                    module: 'Induction',
+                    recordId: assignmentId,
+                    reason: 'Induction acknowledgement'
+                });
+
+                showToast('Induction acknowledged successfully', 'success');
+                loadInductionAssignments();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadInductionMaterials();
+            loadInductionAssignments();
+        });
+    </script>
+</body>
+</html>
+

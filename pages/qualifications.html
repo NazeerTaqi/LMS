@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trainer & Employee Qualification - LMS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div id="app-container">
+        <div id="main-content" class="main-content">
+            <div class="container-fluid p-4">
+                <div class="page-header">
+                    <h1><i class="bi bi-award"></i> Trainer & Employee Qualification</h1>
+                    <p>Manage trainer certifications and employee qualifications</p>
+                </div>
+
+                <ul class="nav nav-tabs mb-4" id="qualTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="trainer-tab" data-bs-toggle="tab" data-bs-target="#trainer" type="button">
+                            Trainer Qualification
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="employee-tab" data-bs-toggle="tab" data-bs-target="#employee" type="button">
+                            Employee Qualification
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="qualTabContent">
+                    <!-- Trainer Qualification Tab -->
+                    <div class="tab-pane fade show active" id="trainer" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3>Trainer Certifications</h3>
+                            <button class="btn btn-primary" onclick="showTrainerQualModal()">
+                                <i class="bi bi-plus-circle"></i> Certify Trainer
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Trainer</th>
+                                        <th>Certified Date</th>
+                                        <th>Valid Until</th>
+                                        <th>Status</th>
+                                        <th>Days Remaining</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trainerQualTableBody">
+                                    <!-- Trainer qualifications will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Employee Qualification Tab -->
+                    <div class="tab-pane fade" id="employee" role="tabpanel">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h3>Employee Qualifications</h3>
+                            <button class="btn btn-primary" onclick="showEmployeeQualModal()">
+                                <i class="bi bi-plus-circle"></i> Add Qualification
+                            </button>
+                        </div>
+                        <div class="table-container">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Qualification</th>
+                                        <th>Version</th>
+                                        <th>Certified Date</th>
+                                        <th>Valid Until</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="employeeQualTableBody">
+                                    <!-- Employee qualifications will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trainer Qualification Modal -->
+    <div class="modal fade" id="trainerQualModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Certify Trainer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="trainerQualForm">
+                        <div class="mb-3">
+                            <label class="form-label">Select Trainer <span class="required">*</span></label>
+                            <select class="form-select" id="trainerSelect" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Certification Date <span class="required">*</span></label>
+                            <input type="date" class="form-control" id="trainerCertDate" required>
+                        </div>
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> Trainer certification is valid for 3 years from certification date.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveTrainerQual()">Certify</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Qualification Modal -->
+    <div class="modal fade" id="employeeQualModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Employee Qualification</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="employeeQualForm">
+                        <div class="mb-3">
+                            <label class="form-label">Select Employee <span class="required">*</span></label>
+                            <select class="form-select" id="employeeSelect" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Qualification Name <span class="required">*</span></label>
+                            <input type="text" class="form-control" id="qualName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Version</label>
+                            <input type="text" class="form-control" id="qualVersion" value="1.0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Certified Date <span class="required">*</span></label>
+                            <input type="date" class="form-control" id="employeeCertDate" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Valid Until <span class="required">*</span></label>
+                            <input type="date" class="form-control" id="employeeValidUntil" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveEmployeeQual()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/navigation.js"></script>
+    <script>
+        function loadTrainerQualifications() {
+            const quals = Storage.get('lms_trainerQualifications') || [];
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('trainerQualTableBody');
+            
+            if (quals.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">No trainer certifications found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = quals.map(qual => {
+                const user = users.find(u => u.id === qual.userId);
+                const isValid = new Date(qual.validUntil) > new Date();
+                const daysRemaining = Math.ceil((new Date(qual.validUntil) - new Date()) / (1000 * 60 * 60 * 24));
+                
+                return `
+                    <tr>
+                        <td>${user ? user.name : 'N/A'}</td>
+                        <td>${DateUtils.format(qual.certifiedDate, 'YYYY-MM-DD')}</td>
+                        <td>${DateUtils.format(qual.validUntil, 'YYYY-MM-DD')}</td>
+                        <td><span class="badge bg-${isValid ? 'success' : 'danger'}">${isValid ? 'Valid' : 'Expired'}</span></td>
+                        <td>${isValid ? daysRemaining : 0} days</td>
+                        <td>
+                            ${!isValid ? 
+                                `<button class="btn btn-sm btn-primary" onclick="requalifyTrainer('${qual.userId}')">
+                                    <i class="bi bi-arrow-clockwise"></i> Requalify
+                                </button>` :
+                                `<button class="btn btn-sm btn-info" onclick="viewTrainerQual('${qual.id}')">
+                                    <i class="bi bi-eye"></i> View
+                                </button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Load trainer dropdown
+            const trainers = users.filter(u => u.role === 'Trainer' || u.role === 'Admin');
+            document.getElementById('trainerSelect').innerHTML = 
+                '<option value="">Select Trainer</option>' +
+                trainers.map(t => `<option value="${t.id}">${t.name} (${t.employeeId})</option>`).join('');
+        }
+
+        function loadEmployeeQualifications() {
+            const quals = Storage.get('lms_employeeQualifications') || [];
+            const users = Storage.getUsers();
+            const tbody = document.getElementById('employeeQualTableBody');
+            
+            if (quals.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center">No employee qualifications found</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = quals.map(qual => {
+                const user = users.find(u => u.id === qual.userId);
+                const isValid = new Date(qual.validUntil) > new Date();
+                
+                return `
+                    <tr>
+                        <td>${user ? user.name : 'N/A'}</td>
+                        <td>${qual.qualificationName}</td>
+                        <td><span class="badge bg-info">v${qual.version}</span></td>
+                        <td>${DateUtils.format(qual.certifiedDate, 'YYYY-MM-DD')}</td>
+                        <td>${DateUtils.format(qual.validUntil, 'YYYY-MM-DD')}</td>
+                        <td><span class="badge bg-${isValid ? 'success' : 'danger'}">${isValid ? 'Valid' : 'Expired'}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" onclick="createNewVersion('${qual.userId}', '${qual.qualificationName}')">
+                                <i class="bi bi-plus-circle"></i> New Version
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Load employee dropdown
+            const employees = users.filter(u => u.status === 'Active');
+            document.getElementById('employeeSelect').innerHTML = 
+                '<option value="">Select Employee</option>' +
+                employees.map(e => `<option value="${e.id}">${e.name} (${e.employeeId})</option>`).join('');
+        }
+
+        function showTrainerQualModal() {
+            const modal = new bootstrap.Modal(document.getElementById('trainerQualModal'));
+            document.getElementById('trainerQualForm').reset();
+            document.getElementById('trainerCertDate').valueAsDate = new Date();
+            modal.show();
+        }
+
+        async function saveTrainerQual() {
+            const form = document.getElementById('trainerQualForm');
+            const validation = Validation.validateForm(form);
+            
+            if (!validation.valid) {
+                showToast(validation.errors.join(', '), 'danger');
+                return;
+            }
+
+            try {
+                await ESignature.requestSignature('Certify Trainer', 'Trainer qualification management');
+            } catch (e) {
+                return;
+            }
+
+            const userId = document.getElementById('trainerSelect').value;
+            const certDate = new Date(document.getElementById('trainerCertDate').value);
+            const validUntil = DateUtils.addYears(certDate, 3);
+
+            const quals = Storage.get('lms_trainerQualifications') || [];
+            const existingIndex = quals.findIndex(q => q.userId === userId);
+            
+            const qualData = {
+                id: existingIndex >= 0 ? quals[existingIndex].id : generateId('tq_'),
+                userId: userId,
+                certifiedDate: certDate.toISOString(),
+                validUntil: validUntil.toISOString(),
+                status: 'Active',
+                createdAt: existingIndex >= 0 ? quals[existingIndex].createdAt : new Date().toISOString(),
+                createdBy: JSON.parse(sessionStorage.getItem('currentUser') || '{}').id
+            };
+
+            if (existingIndex >= 0) {
+                quals[existingIndex] = qualData;
+            } else {
+                quals.push(qualData);
+            }
+
+            Storage.set('lms_trainerQualifications', quals);
+
+            AuditTrail.log('Trainer Certified', {
+                module: 'Qualification',
+                recordId: qualData.id,
+                reason: 'Trainer certification issued'
+            });
+
+            showToast('Trainer certified successfully', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('trainerQualModal')).hide();
+            loadTrainerQualifications();
+        }
+
+        function requalifyTrainer(userId) {
+            showTrainerQualModal();
+            document.getElementById('trainerSelect').value = userId;
+        }
+
+        function showEmployeeQualModal() {
+            const modal = new bootstrap.Modal(document.getElementById('employeeQualModal'));
+            document.getElementById('employeeQualForm').reset();
+            modal.show();
+        }
+
+        async function saveEmployeeQual() {
+            const form = document.getElementById('employeeQualForm');
+            const validation = Validation.validateForm(form);
+            
+            if (!validation.valid) {
+                showToast(validation.errors.join(', '), 'danger');
+                return;
+            }
+
+            try {
+                await ESignature.requestSignature('Add Employee Qualification', 'Employee qualification management');
+            } catch (e) {
+                return;
+            }
+
+            const userId = document.getElementById('employeeSelect').value;
+            const qualName = document.getElementById('qualName').value;
+            const version = document.getElementById('qualVersion').value || '1.0';
+
+            const quals = Storage.get('lms_employeeQualifications') || [];
+            const existingQuals = quals.filter(q => q.userId === userId && q.qualificationName === qualName);
+            const newVersion = existingQuals.length > 0 ? 
+                (Math.max(...existingQuals.map(q => parseFloat(q.version))) + 0.1).toFixed(1) : version;
+
+            const qualData = {
+                id: generateId('eq_'),
+                userId: userId,
+                qualificationName: qualName,
+                version: newVersion,
+                certifiedDate: document.getElementById('employeeCertDate').value,
+                validUntil: document.getElementById('employeeValidUntil').value,
+                status: 'Active',
+                createdAt: new Date().toISOString(),
+                createdBy: JSON.parse(sessionStorage.getItem('currentUser') || '{}').id
+            };
+
+            quals.push(qualData);
+            Storage.set('lms_employeeQualifications', quals);
+
+            AuditTrail.log('Employee Qualification Added', {
+                module: 'Qualification',
+                recordId: qualData.id,
+                reason: `Added qualification: ${qualName} v${newVersion}`
+            });
+
+            showToast('Employee qualification added successfully', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('employeeQualModal')).hide();
+            loadEmployeeQualifications();
+        }
+
+        function createNewVersion(userId, qualName) {
+            showEmployeeQualModal();
+            document.getElementById('employeeSelect').value = userId;
+            document.getElementById('qualName').value = qualName;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTrainerQualifications();
+            loadEmployeeQualifications();
+        });
+    </script>
+</body>
+</html>
+
